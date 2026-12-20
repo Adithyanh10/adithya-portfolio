@@ -105,15 +105,66 @@ test("Experience 3D visual tracks the milestone nearest the viewport center", as
   await page.goto("/");
   const milestones = page.locator("#experience [data-milestone-index]");
   const visual = page.locator("#experience [data-active-milestone]");
+  const model = page.locator("#experience [data-milestone-model]");
 
   await milestones.nth(0).scrollIntoViewIfNeeded();
   await expect(visual).toHaveAttribute("data-active-milestone", "0");
+  await expect(model).toHaveAttribute("data-milestone-model", "0");
+  for (const index of [1, 2]) {
+    await milestones.nth(index).evaluate((milestone) => {
+      const bounds = milestone.getBoundingClientRect();
+      window.scrollTo(0, window.scrollY + bounds.top + bounds.height / 2 - window.innerHeight * 0.48);
+    });
+    await expect(visual).toHaveAttribute("data-active-milestone", String(index));
+    await expect(model).toHaveAttribute("data-milestone-model", String(index));
+  }
   await milestones.nth(4).evaluate((milestone) => {
     const bounds = milestone.getBoundingClientRect();
     window.scrollTo(0, window.scrollY + bounds.top + bounds.height / 2 - window.innerHeight * 0.48);
   });
   await expect(visual).toHaveAttribute("data-active-milestone", "4");
+  await expect(model).toHaveAttribute("data-milestone-model", "4");
   await expect(visual).toContainText("Network Monitoring and Anomaly Detection");
+});
+
+test("contact links stay separated and inside the viewport on mobile", async ({ page }) => {
+  for (const width of [320, 360, 390]) {
+    await page.setViewportSize({ width, height: 844 });
+    await page.goto("/");
+
+    const contact = page.locator("#contact");
+    const bounds = await contact.boundingBox();
+    expect(bounds).not.toBeNull();
+    const links = contact.locator("a").filter({ hasText: /GitHub|LinkedIn/ });
+    await expect(links).toHaveCount(2);
+    const linkBounds = await links.evaluateAll((elements) => elements.map((element) => {
+      const rect = element.getBoundingClientRect();
+      const svgs = Array.from(element.querySelectorAll("svg"));
+      const label = element.querySelector("span");
+      const labelRect = label?.getBoundingClientRect();
+      const iconRect = svgs[0]?.getBoundingClientRect();
+      const arrowRect = svgs[svgs.length - 1]?.getBoundingClientRect();
+      return {
+        left: rect.left,
+        right: rect.right,
+        top: rect.top,
+        bottom: rect.bottom,
+        labelLeft: labelRect?.left ?? 0,
+        labelRight: labelRect?.right ?? 0,
+        iconRight: iconRect?.right ?? 0,
+        arrowLeft: arrowRect?.left ?? 0,
+      };
+    }));
+
+    for (const link of linkBounds) {
+      expect(link.left).toBeGreaterThanOrEqual(bounds!.x);
+      expect(link.right).toBeLessThanOrEqual(bounds!.x + bounds!.width);
+      expect(link.labelLeft).toBeGreaterThanOrEqual(link.iconRight);
+      expect(link.labelRight).toBeLessThanOrEqual(link.arrowLeft);
+    }
+    expect(linkBounds[0].bottom).toBeLessThanOrEqual(linkBounds[1].top);
+    expect(await page.locator("html").evaluate((element) => element.scrollWidth)).toBeLessThanOrEqual(width);
+  }
 });
 
 test("skill spheres move beside the selected cluster details", async ({ page }) => {
@@ -305,6 +356,28 @@ test("all navigation links scroll to their sections", async ({ page }) => {
   await page.getByRole("button", { name: "Open navigation menu" }).click();
   await page.getByRole("navigation", { name: "Mobile navigation" }).getByRole("link", { name: "Contact" }).click();
   await expect(page.locator("#contact")).toBeInViewport();
+});
+
+test("repository links appear in project cards and the GitHub section", async ({ page }) => {
+  await page.goto("/");
+
+  const repositories = [
+    ["Bulk Certificate Generator", "https://github.com/Adithyanh10/Bulk-Certificate-Generator"],
+    ["NeuroMail", "https://github.com/Adithyanh10/NeuroMail"],
+    ["Smart AQI Health Impact Analysis System", "https://github.com/Adithyanh10/Smart-AQI-Health-System"],
+    ["Retina – The Third Eye", "https://github.com/Adithyanh10/Retina-third-eye"],
+    ["Geospatial File Measurement API", "https://github.com/Adithyanh10/Geospatial-File-Measurement-API-"],
+    ["WildGuard AI", "https://github.com/Adithyanh10/WildGuard-AI"],
+    ["Autonomous Network AI", "https://github.com/Adithyanh10/Autonomous-Network-AI"],
+    ["PolicySevak AI", "https://github.com/Kavitha1803/PolicySevak-AI"],
+  ] as const;
+
+  for (const [name, url] of repositories) {
+    const repositoryLink = page.locator("#github").getByRole("link", { name, exact: true });
+    await expect(repositoryLink).toHaveAttribute("href", url);
+    await expect(repositoryLink.locator("..")).toHaveText(name);
+    await expect(page.locator(`#projects a[aria-label="${name} GitHub repository"]`)).toHaveAttribute("href", url);
+  }
 });
 
 test("project filters and detail pages work", async ({ page }) => {
@@ -513,20 +586,26 @@ test("animations play normally and stop under reduced motion", async ({ page }) 
   }
 });
 
-test("resume placeholder and social links are configured safely", async ({ page }) => {
+test("resume opens a sealed-letter preview and offers the PDF download", async ({ page, request }) => {
   await page.goto("/#resume");
 
-  const resumeButton = page.locator("#resume").getByRole("button", { name: "Download Resume" });
-  await expect(resumeButton).toBeDisabled();
-  await expect(resumeButton).toHaveAttribute("title", "Resume is coming soon");
-  await expect(page.getByText("The resume file is not available yet.")).toBeVisible();
+  const resumeSection = page.locator("#resume");
+  await expect(resumeSection.getByRole("button", { name: "Open resume preview" })).toBeVisible();
+  await expect(resumeSection.getByText("Click on this Mail")).toBeVisible();
+  await expect(resumeSection.getByTitle("ADITHYA N H resume preview")).toHaveCount(0);
 
-  await page.goto("/#github");
-  await expect(page.locator("#github")).toBeVisible();
-  await expect(page.locator("#github").getByRole("button", { name: "Profile link not configured" })).toBeDisabled();
-
-  await page.goto("/");
-  await expect(page.locator('a[href="https://www.linkedin.com/in/adithya"], a[href="https://linkedin.com/in/adithya"]').first()).toBeVisible();
+  await resumeSection.getByRole("button", { name: "Open resume preview" }).click();
+  const dialog = page.getByRole("dialog", { name: "Resume preview" });
+  await expect(dialog).toBeVisible();
+  await expect(dialog.getByTitle("ADITHYA N H resume preview")).toBeVisible();
+  const resumeLink = dialog.getByRole("link", { name: "Download" });
+  await expect(resumeLink).toHaveAttribute("href", "/resume/ADITHYA_N_H%20RESUME.pdf");
+  await expect(resumeLink).toHaveAttribute("download", "ADITHYA_N_H RESUME.pdf");
+  const resumeResponse = await request.get("/resume/ADITHYA_N_H%20RESUME.pdf");
+  expect(resumeResponse.status()).toBe(200);
+  expect(resumeResponse.headers()["content-type"]).toContain("application/pdf");
+  await dialog.getByRole("button", { name: "Close resume preview" }).click();
+  await expect(dialog).toHaveCount(0);
 });
 
 test("home page has no axe structural violations", async ({ page }) => {
@@ -625,7 +704,7 @@ test("portfolio configuration data appears across the site and handles unset ser
   await expect(page.getByRole("heading", { name: "WildGuard AI" })).toBeVisible();
 
   await page.goto("/#resume");
-  await expect(page.locator("#resume").getByRole("button", { name: "Download Resume" })).toBeDisabled();
+  await expect(page.locator("#resume").getByRole("link", { name: "Download Resume" })).toBeEnabled();
   await page.goto("/#contact");
   await expect(page.locator("#contact").getByRole("link", { name: "Email" })).toHaveAttribute("href", "mailto:adithyanh10@gmail.com");
   expect(pageErrors).toEqual([]);
@@ -657,4 +736,18 @@ test("configured social links and public email are shown on the site", async ({ 
   await expect(page.locator('footer a[aria-label="LinkedIn"]')).toHaveAttribute("href", linkedin);
   await expect(page.locator('footer a[aria-label="GitHub"]')).toHaveAttribute("href", github);
   await expect(page.locator('footer a[aria-label="Email"]')).toHaveAttribute("href", email);
+});
+
+test("footer centers resume, contact, and GitHub links and shows a live IST clock", async ({ page }) => {
+  await page.goto("/");
+
+  const secondaryLinks = page.locator("footer [data-footer-secondary-links]");
+  await expect(secondaryLinks.getByRole("link").allTextContents()).resolves.toEqual(["Resume", "Contact", "GitHub"]);
+  await expect(secondaryLinks).toHaveCSS("justify-content", "center");
+
+  const clock = page.locator("footer time[data-ist-clock]");
+  await expect(clock).toBeVisible();
+  await expect(clock).toHaveText(/\d{2} \w{3} \d{4} · \d{2}:\d{2}:\d{2}/);
+  const previousTimestamp = await clock.getAttribute("datetime");
+  await expect.poll(() => clock.getAttribute("datetime"), { timeout: 4_000 }).not.toBe(previousTimestamp);
 });

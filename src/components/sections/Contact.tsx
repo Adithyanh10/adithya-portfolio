@@ -42,13 +42,13 @@ export function ContactSection() {
               <TiltCard key={label} className="contact-reveal">
               <a
                 href={href}
-                className="group flex items-center gap-4 rounded-2xl border border-white/10 bg-black/25 p-4 text-neutral-300 transition duration-300 hover:border-flame/50 hover:text-white"
+                className="group flex min-w-0 items-center gap-3 rounded-2xl border border-white/10 bg-black/25 p-4 text-neutral-300 transition duration-300 hover:border-flame/50 hover:text-white"
                 target={href.startsWith("http") ? "_blank" : undefined}
                 rel={href.startsWith("http") ? "noreferrer" : undefined}
               >
-                <Icon size={18} className="text-sun transition group-hover:text-flame" />
-                {label}
-                <ArrowUpRight size={15} className="ml-auto" />
+                <Icon size={18} className="shrink-0 text-sun transition group-hover:text-flame" />
+                <span className="min-w-0 flex-1 break-words">{label}</span>
+                <ArrowUpRight size={15} className="ml-auto shrink-0" />
               </a>
               </TiltCard>
             ))}

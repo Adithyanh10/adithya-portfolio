@@ -603,7 +603,7 @@ export function Experience() {
       <aside data-active-milestone={activeIndex} aria-label={`3D milestone icon: ${activeMilestone.domain}`} className="experience-reveal order-1 lg:order-2">
         <div className="relative mx-auto h-[300px] w-full max-w-[420px] overflow-hidden rounded-[2rem] border bg-gradient-to-br from-white/[0.045] via-[#111111] to-black lg:sticky lg:top-28 lg:h-[420px]" style={{ borderColor: `${activeMilestone.accent}66`, boxShadow: `0 0 34px ${activeMilestone.accent}22` }}>
           <div aria-hidden="true" className="pointer-events-none absolute inset-5 rounded-[1.5rem] border border-dashed" style={{ borderColor: `${activeMilestone.accent}44` }} />
-          <div className="absolute inset-6"><ExperienceIconScene activeIndex={activeIndex} /></div>
+          <div data-milestone-model={activeIndex} className="absolute inset-6"><ExperienceIconScene activeIndex={activeIndex} /></div>
           <p aria-hidden="true" className="absolute left-8 top-8 font-mono text-[10px] tracking-[0.2em]" style={{ color: activeMilestone.accent }}>VISUAL MODULE / 0{activeIndex + 1}</p>
           <div className="absolute inset-x-7 bottom-7 rounded-2xl border bg-black/55 p-4 backdrop-blur-sm" style={{ borderColor: `${activeMilestone.accent}55` }}>
             <div className="flex items-center justify-between gap-3">
@@ -632,13 +632,16 @@ export function Certifications() {
 }
 
 const githubIsPlaceholder = portfolioConfig.social.github.toLowerCase() === "https://github.com/adithya";
+const githubRepositories = projects.flatMap((project) => project.githubUrl
+  ? [{ name: project.name, url: project.githubUrl }]
+  : []);
 export function GitHubSection() {
-  return <section id="github" className={`${sectionClass} bg-white/[0.02]`}><Heading eyebrow="Open source" title="GitHub" description="Explore my public code and project repositories." /><div className="grid gap-5 md:grid-cols-[0.8fr_1.2fr]"><Card className="flex flex-col items-start justify-center gap-4"><p className="text-sm text-neutral-400">{githubIsPlaceholder ? "Configure the GitHub profile link to show the correct profile." : "Visit my GitHub profile to explore repositories."}</p>{githubIsPlaceholder ? <Button variant="outline" disabled title="Configure a GitHub profile link">Configure GitHub profile link</Button> : <ButtonLink href={portfolioConfig.social.github} variant="outline" icon={<GitBranch size={17} />} target="_blank" rel="noreferrer">Visit GitHub</ButtonLink>}</Card><GitHubRepositories repositories={[]} /></div></section>;
+  return <section id="github" className={`${sectionClass} bg-white/[0.02]`}><Heading eyebrow="Open source" title="GitHub" description="Explore my public code and project repositories." /><div className="grid gap-5 md:grid-cols-[0.8fr_1.2fr]"><Card className="flex flex-col items-start justify-center gap-4"><p className="text-sm text-neutral-400">{githubIsPlaceholder ? "Configure the GitHub profile link to show the correct profile." : "Visit my GitHub profile to explore repositories."}</p>{githubIsPlaceholder ? <Button variant="outline" disabled title="Configure a GitHub profile link">Configure GitHub profile link</Button> : <ButtonLink href={portfolioConfig.social.github} variant="outline" icon={<GitBranch size={17} />} target="_blank" rel="noreferrer">Visit GitHub</ButtonLink>}</Card><GitHubRepositories repositories={githubRepositories} /></div></section>;
 }
 
 export function Resume() {
-  const resumeConfigured = portfolioConfig.resume.filePath !== "/resume/adithya-nh-resume.pdf";
-  return <section id="resume" className={sectionClass}><Heading eyebrow="Resume" title="A closer look" description="Download the resume or use the preview area once a PDF has been added." /><div className="grid gap-5 md:grid-cols-[0.7fr_1.3fr]"><Card className="flex flex-col items-start justify-center">{resumeConfigured ? <ButtonLink href={portfolioConfig.resume.filePath} download="adithya-nh-resume.pdf">Download Resume</ButtonLink> : <Button disabled title="Resume file not configured">Download Resume</Button>}<p className="mt-4 text-sm text-amber-200">Resume file not configured yet.</p></Card><Card className="flex min-h-64 items-center justify-center border-dashed text-center text-sm text-neutral-400">Resume preview will appear here when a PDF is configured.</Card></div></section>;
+  const resumeConfigured = portfolioConfig.resume.filePath.length > 0;
+  return <section id="resume" className={sectionClass}><Heading eyebrow="Resume" title="A closer look" description="Preview the resume or download a copy." /><div className="grid gap-5 md:grid-cols-[0.7fr_1.3fr]"><Card className="flex flex-col items-start justify-center">{resumeConfigured ? <ButtonLink href={portfolioConfig.resume.filePath} download="ADITHYA_N_H RESUME.pdf">Download Resume</ButtonLink> : <Button disabled title="Resume file not configured">Download Resume</Button>}<p className="mt-4 text-sm text-neutral-400">PDF resume available to view and download.</p></Card><Card className="min-w-0 overflow-hidden p-2"><iframe title="ADITHYA N H resume preview" src={portfolioConfig.resume.filePath} className="h-[65vh] min-h-96 w-full rounded-xl bg-white" loading="lazy" /></Card></div></section>;
 }
 
 export function Contact() {
@@ -649,7 +652,7 @@ export function Contact() {
   ];
   return <section id="contact" className={`${sectionClass} bg-white/[0.02]`}><Heading eyebrow="Contact" title="Let's Build Something Together" description="Have a project idea or want to connect? Send a message or reach me through one of these channels." />
     <div className="grid gap-10 md:grid-cols-[0.8fr_1.2fr]">
-      <div className="space-y-3">{contactLinks.map(({ label, href, icon: Icon }) => <a key={label} href={href} className="flex items-center gap-4 rounded-2xl border border-white/10 p-4 text-neutral-300 transition hover:border-electric/40 hover:text-white" target={href.startsWith("http") ? "_blank" : undefined} rel={href.startsWith("http") ? "noreferrer" : undefined}><Icon size={18} className="text-electric" />{label}<ArrowUpRight size={15} className="ml-auto" /></a>)}</div>
+      <div className="space-y-3">{contactLinks.map(({ label, href, icon: Icon }) => <a key={label} href={href} className="flex min-w-0 items-center gap-3 rounded-2xl border border-white/10 p-4 text-neutral-300 transition hover:border-electric/40 hover:text-white" target={href.startsWith("http") ? "_blank" : undefined} rel={href.startsWith("http") ? "noreferrer" : undefined}><Icon size={18} className="shrink-0 text-electric" /><span className="min-w-0 flex-1 break-words">{label}</span><ArrowUpRight size={15} className="shrink-0" /></a>)}</div>
       <ContactForm />
     </div>
   </section>;

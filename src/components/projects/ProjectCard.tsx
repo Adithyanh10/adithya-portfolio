@@ -1,6 +1,7 @@
 "use client";
 
 import { useMotionValue, useReducedMotion, useSpring, motion } from "framer-motion";
+import { GitBranch } from "lucide-react";
 import { Badge } from "@/components/ui/Badge";
 import { Card } from "@/components/ui/Card";
 import { ProjectArtwork } from "@/components/graphics/ProjectArtwork";
@@ -28,7 +29,7 @@ export function ProjectCard({ project, onSelect, inactive = false }: { project: 
       <p className="mt-4 flex-1 text-sm leading-relaxed text-neutral-300">{project.shortDescription}</p>
       <div className="mt-5 flex flex-wrap gap-2">{project.tags.map((tag) => <Badge key={tag} variant="tech">{tag}</Badge>)}</div>
       {project.achievement && <p className="mt-4 border-l border-flame pl-3 text-xs text-neutral-300">{project.achievement}</p>}
-      <div className="mt-6 flex flex-wrap items-center justify-between gap-3 border-t border-white/10 pt-4"><button type="button" tabIndex={inactive ? -1 : undefined} onClick={onSelect} className="text-sm font-medium text-sun transition-colors hover:text-white focus-visible:rounded-sm">Explore project <span aria-hidden="true">↗</span></button><a tabIndex={inactive ? -1 : undefined} className="text-sm font-medium text-white hover:text-sun" href={`/projects/${project.slug}`}>View Details <span aria-hidden="true">→</span></a></div>
+      <div className="mt-6 flex flex-wrap items-center justify-between gap-3 border-t border-white/10 pt-4"><button type="button" tabIndex={inactive ? -1 : undefined} onClick={onSelect} className="text-sm font-medium text-sun transition-colors hover:text-white focus-visible:rounded-sm">Explore project <span aria-hidden="true">↗</span></button><div className="flex flex-wrap items-center gap-3"><a tabIndex={inactive ? -1 : undefined} className="text-sm font-medium text-white hover:text-sun" href={`/projects/${project.slug}`}>View Details <span aria-hidden="true">→</span></a>{project.githubUrl && <a tabIndex={inactive ? -1 : undefined} aria-label={`${project.name} GitHub repository`} className="inline-flex items-center gap-1.5 text-sm font-medium text-neutral-300 hover:text-sun" href={project.githubUrl} target="_blank" rel="noreferrer"><GitBranch aria-hidden="true" size={15} /> GitHub</a>}</div></div>
     </Card>
   </motion.article>;
 }

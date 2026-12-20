@@ -5,6 +5,11 @@ import { GitHubRepositories } from "@/components/projects/GitHubRepositories";
 import { Button, ButtonLink } from "@/components/ui/Button";
 import { useGsapReveal } from "@/lib/useGsapReveal";
 import { TextReveal } from "@/components/animations/TextReveal";
+import { projects } from "@/data/projects";
+
+const repositories = projects.flatMap((project) => project.githubUrl
+  ? [{ name: project.name, url: project.githubUrl }]
+  : []);
 
 export function GitHubSection() {
   const root = useRef<HTMLElement>(null);
@@ -46,7 +51,7 @@ export function GitHubSection() {
             {isPlaceholder && <span className="text-xs text-sun/80">Profile URL is a placeholder — update it in portfolio config.</span>}
           </div>
         </div>
-        <div className="github-reveal"><GitHubRepositories repositories={[]} /></div>
+        <div className="github-reveal"><GitHubRepositories repositories={repositories} /></div>
       </div>
     </section>
   );

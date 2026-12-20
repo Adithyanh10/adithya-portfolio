@@ -36,9 +36,9 @@ export function Hero() {
       <p className="hero-intro mt-6 max-w-xl text-lg leading-relaxed text-neutral-300 sm:text-xl">{portfolioConfig.personal.introduction}</p>
       <div className="hero-actions mt-9 flex flex-wrap gap-3">
         <MagneticButton><ButtonLink href="#projects" icon={<ArrowDown size={17} />}>View Projects</ButtonLink></MagneticButton>
-        {portfolioConfig.resume.filePath === "/resume/adithya-nh-resume.pdf"
+        {portfolioConfig.resume.filePath.length === 0
           ? <Button variant="outline" disabled title="Resume file not configured" icon={<ArrowUpRight size={17} />}>Download Resume</Button>
-          : <MagneticButton><ButtonLink href={portfolioConfig.resume.filePath} variant="outline" download="adithya-nh-resume.pdf" icon={<ArrowUpRight size={17} />}>Download Resume</ButtonLink></MagneticButton>}
+          : <MagneticButton><ButtonLink href={portfolioConfig.resume.filePath} variant="outline" download="ADITHYA_N_H RESUME.pdf" icon={<ArrowUpRight size={17} />}>Download Resume</ButtonLink></MagneticButton>}
       </div>
       <div className="hero-socials mt-8 flex gap-5">{socials.map(({ label, href, icon: Icon }) => <a key={label} href={href} aria-label={label} className="text-neutral-400 transition hover:text-electric" target={href.startsWith("http") ? "_blank" : undefined} rel={href.startsWith("http") ? "noreferrer" : undefined}><Icon size={20} /></a>)}</div>
     </motion.div>
